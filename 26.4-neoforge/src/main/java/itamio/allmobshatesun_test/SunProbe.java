@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.block.Blocks;
 
@@ -201,7 +201,7 @@ public final class SunProbe {
     }
 
     private static void add(ServerLevel level, int x, int y, int z) {
-        Creeper creeper = new Creeper(EntityType.CREEPER, level);
+        Creeper creeper = new Creeper(EntityTypes.CREEPER, level);
         creeper.setPos(x + 0.5D, y, z + 0.5D);
         creeper.setNoAi(true);
         creeper.setPersistenceRequired();
