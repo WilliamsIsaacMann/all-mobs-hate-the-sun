@@ -1,0 +1,54 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = "allmobshatesun263-1.21.8-neoforge" }
+repositories { }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = neo_version
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+configurations { runtimeClasspath.extendsFrom localRuntime }
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.3"
+    testImplementation "com.google.code.gson:gson:2.10.1"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.3"
+}
+
+test { useJUnitPlatform(); testLogging { events "passed", "failed", "skipped" } }
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            neo_version: neo_version, loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_group_id: mod_group_id, mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml']) { expand replaceProperties }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('jar') { exclude 'itamio/allmobshatesun_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "allmobshatesun263-testmod-1.21.8-neoforge"
+    archiveVersion = "1.0.0"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/allmobshatesun_test/**' }
+    from('src/testmod/resources')
+}
+build.dependsOn testmodJar

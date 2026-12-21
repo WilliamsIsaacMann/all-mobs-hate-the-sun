@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[58,)"
+license="MIT"
+
+[[mods]]
+modId="allmobshatesun263"
+version="1.0.0"
+displayName="All Mobs Hate The SUN"
+authors="Itamio"
+description='''Hostile mobs catch fire in direct sunlight. Server-side.'''
+
+[[dependencies.allmobshatesun263]]
+    modId="forge"
+    mandatory=true
+    versionRange="[58,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.allmobshatesun263]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.21.8,1.21.9)"
+    ordering="NONE"
+    side="BOTH"

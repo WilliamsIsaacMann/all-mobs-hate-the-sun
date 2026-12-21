@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "allmobshatesun263",
+  "version": "1.0.0",
+  "name": "All Mobs Hate The SUN",
+  "description": "Hostile mobs catch fire in direct sunlight. Server-side.",
+  "authors": [
+    "Itamio"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "itamio.allmobshatesun.AllMobsHateSun"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
