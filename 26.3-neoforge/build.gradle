@@ -97,3 +97,15 @@ idea {
         downloadJavadoc = true
     }
 }
+
+tasks.named('jar') {
+    exclude 'itamio/allmobshatesun_test/**'
+}
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = 'allmobshatesun263-testmod-26.3-neoforge'
+    from(sourceSets.main.output.classesDirs) { include 'itamio/allmobshatesun_test/**' }
+    from('src/testmod/resources')
+}
+
+build.dependsOn testmodJar

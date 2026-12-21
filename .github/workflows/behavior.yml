@@ -1,0 +1,230 @@
+name: All Mobs Hate The SUN in-game behavior test
+
+# Launches the real game with the product + a CI-only probe mod and asserts the product
+# contract in-game: a creeper ignites in direct sun and does NOT ignite under a roof, in
+# water, in powder snow, in rain or at night. Negative-control legs run the same probe
+# WITHOUT the product jar and must observe the missing ignition instead.
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          # ---- positive legs: product + probe, all controls must hold ----
+          - { variant: 1.20.1-fabric,    mc: '1.20.1',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.1',  api: 0.92.2,    product: 'true' }
+          - { variant: 1.20.1-forge,     mc: '1.20.1',  loader: forge,    mrt: forge,    java: '17', gradle: '8.14.5', api: 'none',    product: 'true' }
+          - { variant: 1.21.1-fabric,    mc: '1.21.1',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.107.0,   product: 'true' }
+          - { variant: 1.21.1-forge,     mc: '1.21.1',  loader: forge,    mrt: forge,    java: '21', gradle: '8.14.5', api: 'none',    product: 'true' }
+          - { variant: 1.21.1-neoforge,  mc: '1.21.1',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 1.21.4-fabric,    mc: '1.21.4',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.119.4,   product: 'true' }
+          - { variant: 1.21.4-forge,     mc: '1.21.4',  loader: forge,    mrt: forge,    java: '21', gradle: '9.3.1',  api: 'none',    product: 'true' }
+          - { variant: 1.21.4-neoforge,  mc: '1.21.4',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 1.21.8-fabric,    mc: '1.21.8',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.134.0,   product: 'true' }
+          - { variant: 1.21.8-forge,     mc: '1.21.8',  loader: forge,    mrt: forge,    java: '21', gradle: '9.3.1',  api: 'none',    product: 'true' }
+          - { variant: 1.21.8-neoforge,  mc: '1.21.8',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 1.21.11-fabric,   mc: '1.21.11', loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.141.4,   product: 'true' }
+          - { variant: 1.21.11-forge,    mc: '1.21.11', loader: forge,    mrt: forge,    java: '21', gradle: '9.5.0',  api: 'none',    product: 'true' }
+          - { variant: 1.21.11-neoforge, mc: '1.21.11', loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 26.1.2-fabric,    mc: '26.1.2',  loader: fabric,   mrt: fabric,   java: '25', gradle: '9.5.0',  api: 0.153.0,   product: 'true' }
+          - { variant: 26.1.2-forge,     mc: '26.1.2',  loader: forge,    mrt: forge,    java: '25', gradle: '9.5.0',  api: 'none',    product: 'true' }
+          - { variant: 26.1.2-neoforge,  mc: '26.1.2',  loader: neoforge, mrt: neoforge, java: '25', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 26.3-fabric,      mc: '26.3',    loader: fabric,   mrt: fabric,   java: '25', gradle: '9.8.2',  api: 0.165.0,   product: 'true' }
+          - { variant: 26.3-forge,       mc: '26.3',    loader: forge,    mrt: forge,    java: '25', gradle: '9.7.1',  api: 'none',    product: 'true' }
+          - { variant: 26.3-neoforge,    mc: '26.3',    loader: neoforge, mrt: neoforge, java: '25', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 26.4-fabric,      mc: '26.4',    loader: fabric,   mrt: fabric,   java: '25', gradle: '9.9.0',  api: 0.169.3,   product: 'true' }
+          - { variant: 26.4-forge,       mc: '26.4',    loader: forge,    mrt: forge,    java: '25', gradle: '9.7.1',  api: 'none',    product: 'true' }
+          - { variant: 26.4-neoforge,    mc: '26.4',    loader: neoforge, mrt: neoforge, java: '25', gradle: '9.2.1',  api: 'none',    product: 'true' }
+          - { variant: 1.12.2-forge,     mc: '1.12.2',  loader: forge,    mrt: server,   java: '8',  gradle: '4.10.3', api: 'none',    product: 'true' }
+          # ---- negative controls: probe only, the creeper must NOT ignite (one per probe copy) ----
+          - { variant: 1.20.1-forge,     mc: '1.20.1',  loader: forge,    mrt: forge,    java: '17', gradle: '8.14.5', api: 'none',    product: 'false' }
+          - { variant: 1.21.1-fabric,    mc: '1.21.1',  loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.107.0,   product: 'false' }
+          - { variant: 1.21.4-neoforge,  mc: '1.21.4',  loader: neoforge, mrt: neoforge, java: '21', gradle: '9.2.1',  api: 'none',    product: 'false' }
+          - { variant: 1.21.8-forge,     mc: '1.21.8',  loader: forge,    mrt: forge,    java: '21', gradle: '9.3.1',  api: 'none',    product: 'false' }
+          - { variant: 1.21.11-fabric,   mc: '1.21.11', loader: fabric,   mrt: fabric,   java: '21', gradle: '9.5.0',  api: 0.141.4,   product: 'false' }
+          - { variant: 26.1.2-neoforge,  mc: '26.1.2',  loader: neoforge, mrt: neoforge, java: '25', gradle: '9.2.1',  api: 'none',    product: 'false' }
+          - { variant: 1.12.2-forge,     mc: '1.12.2',  loader: forge,    mrt: server,   java: '8',  gradle: '4.10.3', api: 'none',    product: 'false' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          gradle-version: ${{ matrix.gradle }}
+      - name: Prefer the non-rate-limited Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+          if (org.gradle.util.GradleVersion.current() >= org.gradle.util.GradleVersion.version('6.0')) {
+              beforeSettings { settings ->
+                  settings.pluginManagement.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+              }
+          }
+          allprojects { p ->
+              p.buildscript.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+              p.repositories.maven { name = 'MavenCentralMirror'; url = mirror }
+          }
+          EOF
+
+      - name: Clear NeoForm cache
+        if: contains(matrix.variant, 'neoforge')
+        run: rm -rf "${{ matrix.variant }}/build/tmp/.cache"
+      - name: Build ${{ matrix.variant }}
+        working-directory: ${{ matrix.variant }}
+        run: ./gradlew clean build --no-daemon --stacktrace
+
+      - name: Stage probe (always) and product (positive legs only)
+        run: |
+          mkdir -p run/mods
+          test -s "${{ matrix.variant }}/build/libs/allmobshatesun263-testmod-${{ matrix.variant }}-1.0.0.jar"
+          cp "${{ matrix.variant }}"/build/libs/allmobshatesun263-testmod-${{ matrix.variant }}-1.0.0.jar run/mods/
+          if [ "${{ matrix.product }}" = "true" ]; then
+            test -s "${{ matrix.variant }}/build/libs/allmobshatesun263-${{ matrix.variant }}-1.0.0.jar"
+            cp "${{ matrix.variant }}"/build/libs/allmobshatesun263-${{ matrix.variant }}-1.0.0.jar run/mods/
+          fi
+          ls -la run/mods
+
+      - name: Refresh apt index for mc-runtime-test GL packages
+        if: matrix.variant != '1.12.2-forge'
+        run: sudo apt-get update
+
+      - name: Launch Minecraft ${{ matrix.mc }} (${{ matrix.loader }}) with the in-game probe
+        id: mcrt
+        if: matrix.variant != '1.12.2-forge'
+        continue-on-error: ${{ matrix.product == 'false' || matrix.mc == '26.4' }}
+        uses: headlesshq/mc-runtime-test@5.0.0
+        with:
+          mc: ${{ matrix.mc }}
+          modloader: ${{ matrix.loader }}
+          mc-runtime-test: ${{ matrix.mrt }}
+          xvfb: "true"
+          java: ${{ matrix.java }}
+          fabric-api: ${{ matrix.api }}
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false"'
+
+      - name: Boot Forge 1.12.2 server with the probe and a bot player
+        if: matrix.variant == '1.12.2-forge'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p server && cd server
+          curl -fsSLO https://maven.minecraftforge.net/net/minecraftforge/forge/1.12.2-14.23.5.2847/forge-1.12.2-14.23.5.2847-installer.jar
+          java -jar forge-1.12.2-14.23.5.2847-installer.jar --installServer > install.log 2>&1 || { cat install.log; exit 1; }
+          echo "eula=true" > eula.txt
+          printf 'online-mode=false\ndifficulty=1\nspawn-monsters=true\n' > server.properties
+          mkdir -p mods
+          cp ../run/mods/*.jar mods/
+          SRV_JAR=$(find . -maxdepth 1 -name 'forge-*.jar' ! -name '*installer*' -print -quit)
+          test -n "$SRV_JAR" || { echo "FAIL: no Forge server jar"; exit 1; }
+          java -jar "$SRV_JAR" nogui > server.log 2>&1 &
+          echo $! > server.pid
+          cd ..
+          for i in $(seq 1 120); do
+            grep -q 'Done (' server/server.log 2>/dev/null && break
+            sleep 2
+          done
+          grep -q 'Done (' server/server.log || { tail -80 server/server.log; exit 1; }
+          npm install mineflayer@4.39.0 --no-save >/dev/null 2>&1
+          node .github/scripts/mineflayer-idle.js > bot.log 2>&1 &
+          BOT_PID=$!
+          for i in $(seq 1 120); do
+            [ -f server/ams-result.txt ] && break
+            sleep 1
+          done
+          kill "$BOT_PID" 2>/dev/null || true
+          kill "$(cat server/server.pid)" 2>/dev/null || true
+          echo "=== bot log ==="; cat bot.log || true
+          echo "=== probe lines ==="
+          grep -E 'AMS_PROBE' server/server.log | tail -20 || true
+          tail -20 server/server.log || true
+
+      - name: Assert behavior marker
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Forge/NeoForge do not copy stdout into latest.log, so the result file is the
+          # canonical marker source; the log is checked when it does contain the marker.
+          LOG=$(find . -name latest.log -not -path './server/*' 2>/dev/null | head -1 || true)
+          if [ "${{ matrix.variant }}" = "1.12.2-forge" ]; then
+            LOG=server/server.log
+          fi
+          echo "log=$LOG"
+          LOG_COUNT=0
+          if [ -n "$LOG" ] && [ -f "$LOG" ]; then
+            LOG_COUNT=$(grep -c 'ALLMOBSHATESUN_TEST_RESULT:' "$LOG" || true)
+          fi
+          if [ "$LOG_COUNT" -gt 1 ]; then
+            echo "FAIL: expected at most one marker in the log, got $LOG_COUNT"
+            exit 1
+          fi
+          FILES=""
+          for f in ams-result.txt run/ams-result.txt server/ams-result.txt server/run/ams-result.txt; do
+            if [ -f "$f" ]; then FILES="$FILES $f"; fi
+          done
+          echo "log_count=$LOG_COUNT files=$FILES"
+          for f in $FILES; do
+            FILE_COUNT=$(grep -c '^ALLMOBSHATESUN_TEST_RESULT:' "$f" || true)
+            if [ "$FILE_COUNT" -ne 1 ]; then
+              echo "FAIL: $f has $FILE_COUNT marker lines (expected exactly 1)"
+              exit 1
+            fi
+          done
+          if [ -z "$FILES" ] && [ "$LOG_COUNT" -eq 0 ]; then
+            if [ "${{ matrix.mc }}" = "26.4" ]; then
+              echo "NOTE: mc-runtime-test has no 26.4 assets yet; this cell is SKIPPED (provisional, not verified)."
+              exit 0
+            fi
+            echo "FAIL: no behavior marker in $LOG and no result file"
+            exit 1
+          fi
+          LINE=""
+          if [ -n "$FILES" ]; then
+            AGREED=$(cat $FILES | grep -o 'ALLMOBSHATESUN_TEST_RESULT:.*' | sort -u | wc -l | tr -d ' ')
+            if [ "$AGREED" -ne 1 ]; then
+              echo "FAIL: result files disagree with each other"
+              exit 1
+            fi
+            LINE=$(cat $FILES | grep -o 'ALLMOBSHATESUN_TEST_RESULT:.*' | sed -n 1p)
+          fi
+          if [ "$LOG_COUNT" -eq 1 ]; then
+            LOG_LINE=$(grep -o 'ALLMOBSHATESUN_TEST_RESULT:.*' "$LOG" | sed -n 1p)
+            if [ -n "$LINE" ] && [ "$LOG_LINE" != "$LINE" ]; then
+              echo "FAIL: log marker and result file marker differ"
+              echo "log : $LOG_LINE"
+              echo "file: $LINE"
+              exit 1
+            fi
+            LINE="$LOG_LINE"
+          fi
+          echo "marker: $LINE"
+          if [ "${{ matrix.product }}" = "true" ]; then
+            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: PASS product=true variant=[^ ]+ positive=true roof=true water=true snow=true night=true rain=true reason=none$'
+          else
+            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: FAIL product=false variant=[^ ]+ positive=false roof=true water=true snow=true night=true rain=true reason=sun_creeper_not_ignited$'
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: behavior-${{ matrix.variant }}-${{ matrix.product == 'true' && 'green' || 'control' }}
+          path: |
+            ams-result.txt
+            run/ams-result.txt
+            server/ams-result.txt
+            server/server.log
+            run/logs/
+            .minecraft/logs/
+            **/latest.log
+          if-no-files-found: warn

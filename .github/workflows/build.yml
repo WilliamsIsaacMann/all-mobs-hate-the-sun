@@ -74,6 +74,7 @@ jobs:
         run: |
           ls -la "${{ matrix.variant }}/build/libs"
           test -s "${{ matrix.variant }}/build/libs/${{ matrix.artifact }}-1.0.0.jar"
+          test -s "${{ matrix.variant }}/build/libs/allmobshatesun263-testmod-${{ matrix.variant }}-1.0.0.jar"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

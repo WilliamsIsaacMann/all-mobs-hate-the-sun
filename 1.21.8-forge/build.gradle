@@ -48,3 +48,13 @@ test {
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+tasks.named('jar') { exclude 'itamio/allmobshatesun_test/**' }
+
+tasks.register('testmodJar', Jar) {
+    archiveBaseName = "allmobshatesun263-testmod-1.21.8-forge"
+    from(sourceSets.main.output.classesDirs) { include 'itamio/allmobshatesun_test/**' }
+    from('src/testmod/resources')
+}
+
+build.dependsOn testmodJar

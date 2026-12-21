@@ -14,7 +14,7 @@ public final class SunBurner {
         }
         BlockPos pos = mob.getPosition();
         boolean seesSky = mob.world.canSeeSky(pos);
-        boolean wet = mob.isInWater() || (mob.world.isRaining() && seesSky);
+        boolean wet = mob.isWet();
         if (SunRules.shouldIgnite(mob.world.isDaytime(), wet, false, mob.isBurning(), seesSky)) {
             mob.setFire(8);
         }
