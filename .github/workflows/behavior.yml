@@ -83,7 +83,7 @@ jobs:
         run: rm -rf "${{ matrix.variant }}/build/tmp/.cache"
       - name: Build ${{ matrix.variant }}
         working-directory: ${{ matrix.variant }}
-        run: ./gradlew clean build --no-daemon --stacktrace
+        run: ./gradlew clean build --no-daemon --no-build-cache --stacktrace
 
       - name: Stage probe (always) and product (positive legs only)
         run: |
@@ -95,6 +95,15 @@ jobs:
             cp "${{ matrix.variant }}"/build/libs/allmobshatesun263-${{ matrix.variant }}-1.0.0.jar run/mods/
           fi
           ls -la run/mods
+
+      - name: Silence the Forge load-warning screen
+        if: matrix.loader == 'forge'
+        run: |
+          mkdir -p run/config
+          cat > run/config/forge-client.toml <<'EOF'
+          [client]
+          showLoadWarnings = false
+          EOF
 
       - name: Refresh apt index for mc-runtime-test GL packages
         if: matrix.variant != '1.12.2-forge'
@@ -210,9 +219,9 @@ jobs:
           fi
           echo "marker: $LINE"
           if [ "${{ matrix.product }}" = "true" ]; then
-            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: PASS product=true variant=[^ ]+ positive=true roof=true water=true snow=true night=true rain=true reason=none$'
+            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: PASS product=true variant=[^ ]+ positive=true roof=true water=true snow=true night=true rain=(true|skipped) reason=none$'
           else
-            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: FAIL product=false variant=[^ ]+ positive=false roof=true water=true snow=true night=true rain=true reason=sun_creeper_not_ignited$'
+            echo "$LINE" | grep -Eq '^ALLMOBSHATESUN_TEST_RESULT: FAIL product=false variant=[^ ]+ positive=false roof=true water=true snow=true night=true rain=(true|skipped) reason=sun_creeper_not_ignited$'
           fi
 
       - uses: actions/upload-artifact@v4

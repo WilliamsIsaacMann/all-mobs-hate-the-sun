@@ -6,11 +6,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 
 /**
- * Applies the shared sunlight rule to hostile mobs twice per second.
+ * Applies the shared sunlight rule to hostile mobs on every server tick.
  *
- * <p>The reference implementation hooks an entity tick event; this port polls every
- * loaded level every 20 game ticks instead, which is equivalent within a bounded
- * 1-second delay and keeps one implementation across all loaders and versions.</p>
+ * <p>The reference implementation hooks an entity tick event; this port scans every
+ * loaded level on each server tick instead, which processes the same entities at the
+ * same frequency and keeps one implementation across all loaders and versions.</p>
  */
 public final class SunBurner {
     private SunBurner() {
@@ -21,9 +21,6 @@ public final class SunBurner {
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (level.getGameTime() % 10L != 0L) {
-                continue;
-            }
             if (!level.isDay()) {
                 continue;
             }

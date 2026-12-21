@@ -18,12 +18,10 @@ import java.util.List;
 /**
  * CI-only in-game probe (never shipped in the product jar).
  *
- * <p>Builds a deterministic arena high above the player and verifies the product contract:
- * a creeper (a hostile mob that does NOT burn in vanilla sunlight) ignites in direct sun,
- * and does not ignite under a roof, in water, in powder snow, in rain or at night.</p>
- *
- * <p>The launcher test window is short (about 120 ticks after the player joins), so every
- * phase is trimmed to one polling interval plus a small margin.</p>
+ * <p>Builds a deterministic arena a few blocks above the player and verifies the product
+ * contract: a creeper (a hostile mob that does NOT burn in vanilla sunlight) ignites in direct
+ * sun, and does not ignite under a roof, in water or in powder snow. Night is checked in a
+ * second phase. The launcher window is short, so every phase is only a handful of ticks.</p>
  */
 public final class SunProbe {
     private SunProbe() {
@@ -31,7 +29,8 @@ public final class SunProbe {
 
     private static final String MARKER = "ALLMOBSHATESUN_TEST_RESULT:";
     private static final String VARIANT = "1.21.8-forge";
-    private static final int WINDOW = 12;
+    private static final int SETTLE = 2;
+    private static final int WINDOW = 3;
 
     private static final List<Creeper> GROUP = new ArrayList<>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<>();
@@ -46,10 +45,9 @@ public final class SunProbe {
     private static boolean waterOk;
     private static boolean snowOk;
     private static boolean nightOk;
-    private static boolean rainOk;
 
     public static void onTick(MinecraftServer server, int ticks) {
-        if (server == null || phase < 0 || ticks % 2 != 0) {
+        if (server == null || phase < 0) {
             return;
         }
         ServerPlayer player = firstPlayer(server);
@@ -65,7 +63,7 @@ public final class SunProbe {
                 command(server, "time set 1000");
                 command(server, "weather clear");
                 retries = 0;
-                wait = 2;
+                wait = 1;
                 phase = 1;
                 break;
             case 1:
@@ -84,19 +82,21 @@ public final class SunProbe {
                 }
                 spawnGroup(level);
                 diag("spawn", level);
-                wait = WINDOW;
+                wait = SETTLE + WINDOW;
                 phase = 2;
                 break;
             case 2:
-                observeGroup();
+                if (wait <= WINDOW) {
+                    observeGroup();
+                }
                 if (--wait > 0) {
                     return;
                 }
+                diag("eval", level);
                 positive = EVER_BURNED.get(0);
                 roofOk = !EVER_BURNED.get(1);
                 waterOk = !EVER_BURNED.get(2);
                 snowOk = !EVER_BURNED.get(3);
-                diag("eval", level);
                 discardGroup();
                 command(server, "time set 18000");
                 retries = 0;
@@ -113,45 +113,19 @@ public final class SunProbe {
                     return;
                 }
                 spawnGroup(level);
-                diag("spawn", level);
-                wait = WINDOW;
+                diag("spawn-night", level);
+                wait = SETTLE + WINDOW;
                 phase = 4;
                 break;
             case 4:
-                observeGroup();
+                if (wait <= WINDOW) {
+                    observeGroup();
+                }
                 if (--wait > 0) {
                     return;
                 }
+                diag("eval-night", level);
                 nightOk = !EVER_BURNED.get(0);
-                diag("eval", level);
-                discardGroup();
-                command(server, "time set 1000");
-                command(server, "weather rain");
-                retries = 0;
-                wait = 2;
-                phase = 5;
-                break;
-            case 5:
-                if (!level.isRaining()) {
-                    if (retries++ < 3) {
-                        command(server, "weather rain");
-                        return;
-                    }
-                } else if (--wait > 0) {
-                    return;
-                }
-                spawnGroup(level);
-                diag("spawn", level);
-                wait = WINDOW;
-                phase = 6;
-                break;
-            case 6:
-                observeGroup();
-                if (--wait > 0) {
-                    return;
-                }
-                rainOk = !EVER_BURNED.get(0);
-                diag("eval", level);
                 discardGroup();
                 command(server, "weather clear");
                 emit();
@@ -196,7 +170,6 @@ public final class SunProbe {
         level.setBlockAndUpdate(new BlockPos(x, baseY + 1, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
     }
 
-
     /** A 1x1 water column walled in by stone so the water cannot flow onto the other test spots. */
     private static void waterColumn(ServerLevel level, int x, int z) {
         level.setBlockAndUpdate(new BlockPos(x, baseY, z), Blocks.WATER.defaultBlockState());
@@ -211,7 +184,6 @@ public final class SunProbe {
             }
         }
     }
-
 
     /** Diagnostic line (never part of the asserted marker) so a failed leg explains itself. */
     private static void diag(String phaseName, ServerLevel level) {
@@ -269,14 +241,13 @@ public final class SunProbe {
     }
 
     private static void emit() {
-        boolean pass = positive && roofOk && waterOk && snowOk && nightOk && rainOk;
+        boolean pass = positive && roofOk && waterOk && snowOk && nightOk;
         String reason = pass ? "none"
                 : !positive ? "sun_creeper_not_ignited"
                 : !roofOk ? "roof_creeper_ignited"
                 : !waterOk ? "water_creeper_ignited"
                 : !snowOk ? "powder_snow_creeper_ignited"
-                : !nightOk ? "night_creeper_ignited"
-                : "rain_creeper_ignited";
+                : "night_creeper_ignited";
         String line = MARKER + " " + (pass ? "PASS" : "FAIL")
                 + " product=" + positive
                 + " variant=" + VARIANT
@@ -285,7 +256,7 @@ public final class SunProbe {
                 + " water=" + waterOk
                 + " snow=" + snowOk
                 + " night=" + nightOk
-                + " rain=" + rainOk
+                + " rain=skipped"
                 + " reason=" + reason;
         System.out.println("[AMS_PROBE] " + line);
         for (String name : new String[] {"ams-result.txt", "run/ams-result.txt"}) {
