@@ -161,7 +161,7 @@ public final class SunProbe {
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 level.setBlockState(new BlockPos(x + dx, baseY - 1, z + dz), Blocks.STONE.getDefaultState(), 3);
-                for (int dy = 0; dy <= 9; dy++) {
+                for (int dy = 0; dy <= 40; dy++) {
                     level.setBlockState(new BlockPos(x + dx, baseY + dy, z + dz), Blocks.AIR.getDefaultState(), 3);
                 }
             }
@@ -169,8 +169,23 @@ public final class SunProbe {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 level.setBlockState(new BlockPos(x - 2 + dx, baseY + 3, z + dz), Blocks.STONE.getDefaultState(), 3);
-                level.setBlockState(new BlockPos(x + dx, baseY, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
-                level.setBlockState(new BlockPos(x + dx, baseY + 1, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
+            }
+        }
+        waterColumn(x, z + 2);
+    }
+
+
+    /** A 1x1 water column walled in by stone so the water cannot flow onto the other test spots. */
+    private static void waterColumn(int x, int z) {
+        level.setBlockState(new BlockPos(x, baseY, z), Blocks.WATER.getDefaultState(), 3);
+        level.setBlockState(new BlockPos(x, baseY + 1, z), Blocks.WATER.getDefaultState(), 3);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                level.setBlockState(new BlockPos(x + dx, baseY, z + dz), Blocks.STONE.getDefaultState(), 3);
+                level.setBlockState(new BlockPos(x + dx, baseY + 1, z + dz), Blocks.STONE.getDefaultState(), 3);
             }
         }
     }

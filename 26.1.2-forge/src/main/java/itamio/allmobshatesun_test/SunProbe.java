@@ -31,7 +31,7 @@ public final class SunProbe {
 
     private static final String MARKER = "ALLMOBSHATESUN_TEST_RESULT:";
     private static final String VARIANT = "26.1.2-forge";
-    private static final int WINDOW = 24;
+    private static final int WINDOW = 12;
 
     private static final List<Creeper> GROUP = new ArrayList<>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<>();
@@ -65,7 +65,7 @@ public final class SunProbe {
                 command(server, "time set 1000");
                 command(server, "weather clear");
                 retries = 0;
-                wait = 4;
+                wait = 2;
                 phase = 1;
                 break;
             case 1:
@@ -83,6 +83,7 @@ public final class SunProbe {
                     return;
                 }
                 spawnGroup(level);
+                diag("spawn", level);
                 wait = WINDOW;
                 phase = 2;
                 break;
@@ -95,10 +96,11 @@ public final class SunProbe {
                 roofOk = !EVER_BURNED.get(1);
                 waterOk = !EVER_BURNED.get(2);
                 snowOk = !EVER_BURNED.get(3);
+                diag("eval", level);
                 discardGroup();
                 command(server, "time set 18000");
                 retries = 0;
-                wait = 4;
+                wait = 2;
                 phase = 3;
                 break;
             case 3:
@@ -111,6 +113,7 @@ public final class SunProbe {
                     return;
                 }
                 spawnGroup(level);
+                diag("spawn", level);
                 wait = WINDOW;
                 phase = 4;
                 break;
@@ -120,11 +123,12 @@ public final class SunProbe {
                     return;
                 }
                 nightOk = !EVER_BURNED.get(0);
+                diag("eval", level);
                 discardGroup();
                 command(server, "time set 1000");
                 command(server, "weather rain");
                 retries = 0;
-                wait = 4;
+                wait = 2;
                 phase = 5;
                 break;
             case 5:
@@ -137,6 +141,7 @@ public final class SunProbe {
                     return;
                 }
                 spawnGroup(level);
+                diag("spawn", level);
                 wait = WINDOW;
                 phase = 6;
                 break;
@@ -146,6 +151,7 @@ public final class SunProbe {
                     return;
                 }
                 rainOk = !EVER_BURNED.get(0);
+                diag("eval", level);
                 discardGroup();
                 command(server, "weather clear");
                 emit();
@@ -175,7 +181,7 @@ public final class SunProbe {
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 level.setBlockAndUpdate(new BlockPos(x + dx, baseY - 1, z + dz), Blocks.STONE.defaultBlockState());
-                for (int dy = 0; dy <= 9; dy++) {
+                for (int dy = 0; dy <= 40; dy++) {
                     level.setBlockAndUpdate(new BlockPos(x + dx, baseY + dy, z + dz), Blocks.AIR.defaultBlockState());
                 }
             }
@@ -183,12 +189,46 @@ public final class SunProbe {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 level.setBlockAndUpdate(new BlockPos(x - 2 + dx, baseY + 3, z + dz), Blocks.STONE.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(x + dx, baseY, z + 2 + dz), Blocks.WATER.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(x + dx, baseY + 1, z + 2 + dz), Blocks.WATER.defaultBlockState());
             }
         }
+        waterColumn(level, x, z + 2);
         level.setBlockAndUpdate(new BlockPos(x, baseY, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
         level.setBlockAndUpdate(new BlockPos(x, baseY + 1, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
+    }
+
+
+    /** A 1x1 water column walled in by stone so the water cannot flow onto the other test spots. */
+    private static void waterColumn(ServerLevel level, int x, int z) {
+        level.setBlockAndUpdate(new BlockPos(x, baseY, z), Blocks.WATER.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(x, baseY + 1, z), Blocks.WATER.defaultBlockState());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                level.setBlockAndUpdate(new BlockPos(x + dx, baseY, z + dz), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x + dx, baseY + 1, z + dz), Blocks.STONE.defaultBlockState());
+            }
+        }
+    }
+
+
+    /** Diagnostic line (never part of the asserted marker) so a failed leg explains itself. */
+    private static void diag(String phaseName, ServerLevel level) {
+        StringBuilder sb = new StringBuilder("[AMS_PROBE] diag ").append(phaseName);
+        sb.append(" day=").append(isDay(level));
+        sb.append(" raining=").append(level.isRaining());
+        if (!GROUP.isEmpty()) {
+            Creeper c = GROUP.get(0);
+            BlockPos p = c.blockPosition();
+            sb.append(" pos=").append(p.getX()).append(",").append(p.getY()).append(",").append(p.getZ());
+            sb.append(" removed=").append(c.isRemoved());
+            sb.append(" burning=").append(c.isOnFire());
+            sb.append(" sky=").append(c.level().canSeeSky(p));
+            sb.append(" wet=").append(c.isInWaterOrRain());
+            sb.append(" snow=").append(c.isInPowderSnow);
+        }
+        System.out.println(sb.toString());
     }
 
     private static void spawnGroup(ServerLevel level) {
