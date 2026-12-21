@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.Blocks;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +21,9 @@ import java.util.List;
  * <p>Builds a deterministic arena high above the player and verifies the product contract:
  * a creeper (a hostile mob that does NOT burn in vanilla sunlight) ignites in direct sun,
  * and does not ignite under a roof, in water, in powder snow, in rain or at night.</p>
+ *
+ * <p>The launcher test window is short (about 120 ticks after the player joins), so every
+ * phase is trimmed to one polling interval plus a small margin.</p>
  */
 public final class SunProbe {
     private SunProbe() {
@@ -27,13 +31,13 @@ public final class SunProbe {
 
     private static final String MARKER = "ALLMOBSHATESUN_TEST_RESULT:";
     private static final String VARIANT = "1.21.4-forge";
-    private static final int WINDOW = 60;
-    private static final int ARENA_Y = 200;
+    private static final int WINDOW = 24;
 
     private static final List<Creeper> GROUP = new ArrayList<>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<>();
 
     private static BlockPos origin;
+    private static int baseY;
     private static int phase;
     private static int wait;
     private static int retries;
@@ -55,25 +59,23 @@ public final class SunProbe {
         ServerLevel level = (ServerLevel) player.level();
         switch (phase) {
             case 0:
-                if (player.tickCount < 100) {
-                    return;
-                }
                 origin = player.blockPosition();
+                baseY = origin.getY() + 8;
                 arena(level);
                 command(server, "time set 1000");
                 command(server, "weather clear");
                 retries = 0;
-                wait = 10;
+                wait = 4;
                 phase = 1;
                 break;
             case 1:
                 if (!isDay(level)) {
-                    if (retries++ < 5) {
+                    if (retries++ < 3) {
                         command(server, "time set 1000");
                         return;
                     }
                 } else if (level.isRaining()) {
-                    if (retries++ < 5) {
+                    if (retries++ < 3) {
                         command(server, "weather clear");
                         return;
                     }
@@ -96,12 +98,12 @@ public final class SunProbe {
                 discardGroup();
                 command(server, "time set 18000");
                 retries = 0;
-                wait = 10;
+                wait = 4;
                 phase = 3;
                 break;
             case 3:
                 if (isDay(level)) {
-                    if (retries++ < 5) {
+                    if (retries++ < 3) {
                         command(server, "time set 18000");
                         return;
                     }
@@ -122,12 +124,12 @@ public final class SunProbe {
                 command(server, "time set 1000");
                 command(server, "weather rain");
                 retries = 0;
-                wait = 10;
+                wait = 4;
                 phase = 5;
                 break;
             case 5:
                 if (!level.isRaining()) {
-                    if (retries++ < 5) {
+                    if (retries++ < 3) {
                         command(server, "weather rain");
                         return;
                     }
@@ -172,21 +174,21 @@ public final class SunProbe {
         int z = origin.getZ();
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
-                level.setBlockAndUpdate(new BlockPos(x + dx, ARENA_Y - 1, z + dz), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x + dx, baseY - 1, z + dz), Blocks.STONE.defaultBlockState());
                 for (int dy = 0; dy <= 9; dy++) {
-                    level.setBlockAndUpdate(new BlockPos(x + dx, ARENA_Y + dy, z + dz), Blocks.AIR.defaultBlockState());
+                    level.setBlockAndUpdate(new BlockPos(x + dx, baseY + dy, z + dz), Blocks.AIR.defaultBlockState());
                 }
             }
         }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                level.setBlockAndUpdate(new BlockPos(x - 2 + dx, ARENA_Y + 3, z + dz), Blocks.STONE.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(x + dx, ARENA_Y, z + 2 + dz), Blocks.WATER.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(x + dx, ARENA_Y + 1, z + 2 + dz), Blocks.WATER.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x - 2 + dx, baseY + 3, z + dz), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x + dx, baseY, z + 2 + dz), Blocks.WATER.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x + dx, baseY + 1, z + 2 + dz), Blocks.WATER.defaultBlockState());
             }
         }
-        level.setBlockAndUpdate(new BlockPos(x, ARENA_Y, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
-        level.setBlockAndUpdate(new BlockPos(x, ARENA_Y + 1, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(x, baseY, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(x, baseY + 1, z - 2), Blocks.POWDER_SNOW.defaultBlockState());
     }
 
     private static void spawnGroup(ServerLevel level) {
@@ -194,10 +196,10 @@ public final class SunProbe {
         EVER_BURNED.clear();
         int x = origin.getX();
         int z = origin.getZ();
-        add(level, x + 3, ARENA_Y, z);
-        add(level, x - 2, ARENA_Y, z);
-        add(level, x, ARENA_Y, z + 2);
-        add(level, x, ARENA_Y, z - 2);
+        add(level, x + 3, baseY, z);
+        add(level, x - 2, baseY, z);
+        add(level, x, baseY, z + 2);
+        add(level, x, baseY, z - 2);
     }
 
     private static void add(ServerLevel level, int x, int y, int z) {
@@ -246,10 +248,16 @@ public final class SunProbe {
                 + " rain=" + rainOk
                 + " reason=" + reason;
         System.out.println("[AMS_PROBE] " + line);
-        try {
-            Files.write(Path.of("ams-result.txt"), (line + "\n").getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            System.out.println("[AMS_PROBE] could not write result file: " + e);
+        for (String name : new String[] {"ams-result.txt", "run/ams-result.txt"}) {
+            try {
+                Path path = Paths.get(name);
+                if (path.getParent() != null) {
+                    Files.createDirectories(path.getParent());
+                }
+                Files.write(path, (line + "\n").getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) {
+                System.out.println("[AMS_PROBE] could not write " + name + ": " + e);
+            }
         }
     }
 }

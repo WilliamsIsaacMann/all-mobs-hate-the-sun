@@ -6,6 +6,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.common.Loader;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,7 +17,7 @@ import java.util.List;
 /**
  * CI-only in-game probe for 1.12.2 (never shipped in the product jar).
  *
- * <p>Builds a deterministic arena high above the bot player and verifies the product
+ * <p>Builds a deterministic arena a few blocks above the bot player and verifies the product
  * contract: a creeper ignites in direct sun and does not ignite under a roof, in water,
  * in rain or at night. Powder snow does not exist on 1.12.2.</p>
  */
@@ -25,14 +26,15 @@ public final class SunProbe {
     }
 
     private static final String MARKER = "ALLMOBSHATESUN_TEST_RESULT:";
-    private static final String VARIANT = "%VARIANT%";
+    private static final String VARIANT = "1.12.2-forge";
     private static final int WINDOW = 60;
-    private static final int ARENA_Y = 200;
 
     private static final List<EntityCreeper> GROUP = new ArrayList<EntityCreeper>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<Boolean>();
 
+    private static WorldServer level;
     private static BlockPos origin;
+    private static int baseY;
     private static int phase;
     private static int wait;
     private static boolean positive;
@@ -49,14 +51,12 @@ public final class SunProbe {
         if (player == null) {
             return;
         }
-        WorldServer level = (WorldServer) player.world;
+        level = (WorldServer) player.world;
         switch (phase) {
             case 0:
-                if (player.ticksExisted < 100) {
-                    return;
-                }
                 origin = player.getPosition();
-                arena(level);
+                baseY = origin.getY() + 8;
+                arena();
                 level.getWorldInfo().setWorldTime(1000L);
                 level.getWorldInfo().setRaining(false);
                 wait = 10;
@@ -74,7 +74,8 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
-                spawnGroup(level);
+                spawnGroup();
+                diag("spawn");
                 wait = WINDOW;
                 phase = 2;
                 break;
@@ -83,6 +84,7 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
+                diag("eval-day");
                 positive = EVER_BURNED.get(0).booleanValue();
                 roofOk = !EVER_BURNED.get(1).booleanValue();
                 waterOk = !EVER_BURNED.get(2).booleanValue();
@@ -99,7 +101,8 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
-                spawnGroup(level);
+                spawnGroup();
+                diag("spawn-night");
                 wait = WINDOW;
                 phase = 4;
                 break;
@@ -108,6 +111,7 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
+                diag("eval-night");
                 nightOk = !EVER_BURNED.get(0).booleanValue();
                 discardGroup();
                 level.getWorldInfo().setWorldTime(1000L);
@@ -124,7 +128,8 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
-                spawnGroup(level);
+                spawnGroup();
+                diag("spawn-rain");
                 wait = WINDOW;
                 phase = 6;
                 break;
@@ -133,6 +138,7 @@ public final class SunProbe {
                 if (--wait > 0) {
                     return;
                 }
+                diag("eval-rain");
                 rainOk = !EVER_BURNED.get(0).booleanValue();
                 discardGroup();
                 level.getWorldInfo().setRaining(false);
@@ -149,37 +155,37 @@ public final class SunProbe {
         return players.isEmpty() ? null : players.get(0);
     }
 
-    private static void arena(WorldServer level) {
+    private static void arena() {
         int x = origin.getX();
         int z = origin.getZ();
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
-                level.setBlockState(new BlockPos(x + dx, ARENA_Y - 1, z + dz), Blocks.STONE.getDefaultState(), 3);
+                level.setBlockState(new BlockPos(x + dx, baseY - 1, z + dz), Blocks.STONE.getDefaultState(), 3);
                 for (int dy = 0; dy <= 9; dy++) {
-                    level.setBlockState(new BlockPos(x + dx, ARENA_Y + dy, z + dz), Blocks.AIR.getDefaultState(), 3);
+                    level.setBlockState(new BlockPos(x + dx, baseY + dy, z + dz), Blocks.AIR.getDefaultState(), 3);
                 }
             }
         }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                level.setBlockState(new BlockPos(x - 2 + dx, ARENA_Y + 3, z + dz), Blocks.STONE.getDefaultState(), 3);
-                level.setBlockState(new BlockPos(x + dx, ARENA_Y, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
-                level.setBlockState(new BlockPos(x + dx, ARENA_Y + 1, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
+                level.setBlockState(new BlockPos(x - 2 + dx, baseY + 3, z + dz), Blocks.STONE.getDefaultState(), 3);
+                level.setBlockState(new BlockPos(x + dx, baseY, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
+                level.setBlockState(new BlockPos(x + dx, baseY + 1, z + 2 + dz), Blocks.WATER.getDefaultState(), 3);
             }
         }
     }
 
-    private static void spawnGroup(WorldServer level) {
+    private static void spawnGroup() {
         GROUP.clear();
         EVER_BURNED.clear();
         int x = origin.getX();
         int z = origin.getZ();
-        add(level, x + 3, ARENA_Y, z);
-        add(level, x - 2, ARENA_Y, z);
-        add(level, x, ARENA_Y, z + 2);
+        add(x + 3, baseY, z);
+        add(x - 2, baseY, z);
+        add(x, baseY, z + 2);
     }
 
-    private static void add(WorldServer level, int x, int y, int z) {
+    private static void add(int x, int y, int z) {
         EntityCreeper creeper = new EntityCreeper(level);
         creeper.setLocationAndAngles(x + 0.5D, y, z + 0.5D, 0.0F, 0.0F);
         creeper.setNoAI(true);
@@ -202,6 +208,24 @@ public final class SunProbe {
         }
         GROUP.clear();
         EVER_BURNED.clear();
+    }
+
+    /** Diagnostic line (never part of the asserted marker) so a failed leg explains itself. */
+    private static void diag(String phaseName) {
+        StringBuilder sb = new StringBuilder("[AMS_PROBE] diag ").append(phaseName);
+        sb.append(" day=").append(level.isDaytime());
+        sb.append(" raining=").append(level.isRaining());
+        sb.append(" product_loaded=").append(Loader.isModLoaded("allmobshatesun263"));
+        if (!GROUP.isEmpty()) {
+            EntityCreeper c = GROUP.get(0);
+            BlockPos p = c.getPosition();
+            sb.append(" pos=").append(p.getX()).append(",").append(p.getY()).append(",").append(p.getZ());
+            sb.append(" dead=").append(c.isDead);
+            sb.append(" burning=").append(c.isBurning());
+            sb.append(" sky=").append(level.canSeeSky(p));
+            sb.append(" wet=").append(c.isWet());
+        }
+        System.out.println(sb.toString());
     }
 
     private static void emit() {
