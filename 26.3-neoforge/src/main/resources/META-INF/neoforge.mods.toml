@@ -7,7 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Itamio"
-description="Hostile mobs catch fire when the sun is up and they are exposed to the sky. NeoForge port for Minecraft 26.3."
+description="Hostile mobs catch fire in direct sunlight. Server-side."
 
 [[dependencies.${mod_id}]]
     modId="neoforge"
