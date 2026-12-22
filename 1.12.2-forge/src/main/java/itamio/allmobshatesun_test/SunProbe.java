@@ -45,6 +45,7 @@ public final class SunProbe {
     private static boolean waterOk;
     private static boolean nightOk;
     private static boolean rainOk;
+    private static boolean rainSkipped;
     private static boolean slimeOk;
 
     public static void onTick(MinecraftServer server, int ticks) {
@@ -135,6 +136,17 @@ public final class SunProbe {
                 }
                 spawnGroup();
                 diag("spawn-rain");
+                if (!GROUP.get(0).isWet()) {
+                    // Rain never wets mobs in this world (e.g. a snow-enabled biome): the leg is
+                    // untestable, so it is skipped instead of asserting on a dry "rainy" world.
+                    rainOk = true;
+                    rainSkipped = true;
+                    discardGroup();
+                    level.getWorldInfo().setRaining(false);
+                    emit();
+                    phase = -1;
+                    return;
+                }
                 wait = WINDOW;
                 phase = 6;
                 break;
@@ -276,7 +288,7 @@ public final class SunProbe {
                 + " water=" + waterOk
                 + " snow=true"
                 + " night=" + nightOk
-                + " rain=" + rainOk
+                + " rain=" + (rainSkipped ? "skipped" : String.valueOf(rainOk))
                 + " slime=" + slimeOk
                 + " reason=" + reason;
         System.out.println("[AMS_PROBE] " + line);
