@@ -5,7 +5,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.block.Blocks;
 
 import java.nio.charset.StandardCharsets;
@@ -32,7 +34,7 @@ public final class SunProbe {
     private static final int SETTLE = 2;
     private static final int WINDOW = 3;
 
-    private static final List<Creeper> GROUP = new ArrayList<>();
+    private static final List<Mob> GROUP = new ArrayList<>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<>();
 
     private static BlockPos origin;
@@ -41,6 +43,7 @@ public final class SunProbe {
     private static int wait;
     private static int retries;
     private static boolean positive;
+    private static boolean slimeOk;
     private static boolean roofOk;
     private static boolean waterOk;
     private static boolean snowOk;
@@ -94,6 +97,7 @@ public final class SunProbe {
                 }
                 diag("eval", level);
                 positive = EVER_BURNED.get(0);
+                slimeOk = EVER_BURNED.get(4);
                 roofOk = !EVER_BURNED.get(1);
                 waterOk = !EVER_BURNED.get(2);
                 snowOk = !EVER_BURNED.get(3);
@@ -212,6 +216,7 @@ public final class SunProbe {
         add(level, x - 2, baseY, z);
         add(level, x, baseY, z + 2);
         add(level, x, baseY, z - 2);
+        addSlime(level, x + 3, baseY, z + 3);
     }
 
     private static void add(ServerLevel level, int x, int y, int z) {
@@ -224,6 +229,16 @@ public final class SunProbe {
         EVER_BURNED.add(false);
     }
 
+    private static void addSlime(ServerLevel level, int x, int y, int z) {
+        Slime slime = new Slime(EntityType.SLIME, level);
+        slime.setPos(x + 0.5D, y, z + 0.5D);
+        slime.setNoAi(true);
+        slime.setPersistenceRequired();
+        level.addFreshEntity(slime);
+        GROUP.add(slime);
+        EVER_BURNED.add(false);
+    }
+
     private static void observeGroup() {
         for (int i = 0; i < GROUP.size(); i++) {
             if (GROUP.get(i).isOnFire()) {
@@ -233,7 +248,7 @@ public final class SunProbe {
     }
 
     private static void discardGroup() {
-        for (Creeper creeper : GROUP) {
+        for (Mob creeper : GROUP) {
             creeper.discard();
         }
         GROUP.clear();
@@ -241,7 +256,7 @@ public final class SunProbe {
     }
 
     private static void emit() {
-        boolean pass = positive && roofOk && waterOk && snowOk && nightOk;
+        boolean pass = positive && roofOk && waterOk && snowOk && nightOk && slimeOk;
         String reason = pass ? "none"
                 : !positive ? "sun_creeper_not_ignited"
                 : !roofOk ? "roof_creeper_ignited"

@@ -205,7 +205,6 @@ public final class SunProbe {
         add(x - 2, baseY, z);
         add(x, baseY, z + 2);
         SLIME = new EntitySlime(level);
-        SLIME.setSlimeSize(1);
         SLIME.setLocationAndAngles(x + 3.5D, baseY, z + 3.5D, 0.0F, 0.0F);
         SLIME.setNoAI(true);
         level.spawnEntity(SLIME);

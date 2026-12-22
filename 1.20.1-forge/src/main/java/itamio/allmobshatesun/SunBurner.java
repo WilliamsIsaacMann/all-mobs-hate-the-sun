@@ -3,7 +3,8 @@ package itamio.allmobshatesun;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 
 /**
  * Applies the shared sunlight rule to hostile mobs on every server tick.
@@ -25,7 +26,7 @@ public final class SunBurner {
                 continue;
             }
             for (Entity entity : level.getAllEntities()) {
-                if (!(entity instanceof Monster monster)) {
+                if (!(entity instanceof Mob monster) || !(entity instanceof Enemy)) {
                     continue;
                 }
                 consider(monster);
@@ -33,7 +34,7 @@ public final class SunBurner {
         }
     }
 
-    private static void consider(Monster monster) {
+    private static void consider(Mob monster) {
         boolean wet = monster.isInWaterOrRain();
         boolean snow = monster.isInPowderSnow || monster.wasInPowderSnow;
         boolean seesSky = monster.level().canSeeSky(monster.blockPosition());
