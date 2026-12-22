@@ -1,7 +1,7 @@
 package itamio.allmobshatesun;
 
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.monster.EntityMob;
+import net.minecraft.entity.monster.IMob;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -24,7 +24,7 @@ public final class AllMobsHateSun {
     @SubscribeEvent
     public void onLivingUpdate(LivingEvent.LivingUpdateEvent event) {
         EntityLivingBase entity = event.getEntityLiving();
-        if (!(entity instanceof EntityMob)) {
+        if (!(entity instanceof IMob)) {
             return;
         }
         SunBurner.consider(entity);

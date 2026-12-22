@@ -1,6 +1,7 @@
 package itamio.allmobshatesun_test;
 
 import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntitySlime;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
@@ -31,6 +32,8 @@ public final class SunProbe {
 
     private static final List<EntityCreeper> GROUP = new ArrayList<EntityCreeper>();
     private static final List<Boolean> EVER_BURNED = new ArrayList<Boolean>();
+    private static EntitySlime SLIME;
+    private static boolean SLIME_BURNED;
 
     private static WorldServer level;
     private static BlockPos origin;
@@ -42,6 +45,7 @@ public final class SunProbe {
     private static boolean waterOk;
     private static boolean nightOk;
     private static boolean rainOk;
+    private static boolean slimeOk;
 
     public static void onTick(MinecraftServer server, int ticks) {
         if (server == null || phase < 0 || ticks % 2 != 0) {
@@ -88,6 +92,7 @@ public final class SunProbe {
                 positive = EVER_BURNED.get(0).booleanValue();
                 roofOk = !EVER_BURNED.get(1).booleanValue();
                 waterOk = !EVER_BURNED.get(2).booleanValue();
+                slimeOk = SLIME_BURNED;
                 discardGroup();
                 level.getWorldInfo().setWorldTime(18000L);
                 wait = 10;
@@ -193,11 +198,17 @@ public final class SunProbe {
     private static void spawnGroup() {
         GROUP.clear();
         EVER_BURNED.clear();
+        SLIME_BURNED = false;
         int x = origin.getX();
         int z = origin.getZ();
         add(x + 3, baseY, z);
         add(x - 2, baseY, z);
         add(x, baseY, z + 2);
+        SLIME = new EntitySlime(level);
+        SLIME.setSlimeSize(1);
+        SLIME.setLocationAndAngles(x + 3.5D, baseY, z + 3.5D, 0.0F, 0.0F);
+        SLIME.setNoAI(true);
+        level.spawnEntity(SLIME);
     }
 
     private static void add(int x, int y, int z) {
@@ -215,6 +226,9 @@ public final class SunProbe {
                 EVER_BURNED.set(i, Boolean.TRUE);
             }
         }
+        if (SLIME != null && SLIME.isBurning()) {
+            SLIME_BURNED = true;
+        }
     }
 
     private static void discardGroup() {
@@ -223,6 +237,10 @@ public final class SunProbe {
         }
         GROUP.clear();
         EVER_BURNED.clear();
+        if (SLIME != null) {
+            SLIME.setDead();
+            SLIME = null;
+        }
     }
 
     /** Diagnostic line (never part of the asserted marker) so a failed leg explains itself. */
@@ -244,7 +262,7 @@ public final class SunProbe {
     }
 
     private static void emit() {
-        boolean pass = positive && roofOk && waterOk && nightOk && rainOk;
+        boolean pass = positive && roofOk && waterOk && nightOk && rainOk && slimeOk;
         String reason = pass ? "none"
                 : !positive ? "sun_creeper_not_ignited"
                 : !roofOk ? "roof_creeper_ignited"
@@ -260,6 +278,7 @@ public final class SunProbe {
                 + " snow=true"
                 + " night=" + nightOk
                 + " rain=" + rainOk
+                + " slime=" + slimeOk
                 + " reason=" + reason;
         System.out.println("[AMS_PROBE] " + line);
         try {
