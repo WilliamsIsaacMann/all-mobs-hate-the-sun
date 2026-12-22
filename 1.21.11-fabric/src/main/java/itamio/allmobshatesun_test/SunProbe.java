@@ -195,7 +195,7 @@ public final class SunProbe {
         sb.append(" day=").append(isDay(level));
         sb.append(" raining=").append(level.isRaining());
         if (!GROUP.isEmpty()) {
-            Creeper c = GROUP.get(0);
+            Mob c = GROUP.get(0);
             BlockPos p = c.blockPosition();
             sb.append(" pos=").append(p.getX()).append(",").append(p.getY()).append(",").append(p.getZ());
             sb.append(" removed=").append(c.isRemoved());

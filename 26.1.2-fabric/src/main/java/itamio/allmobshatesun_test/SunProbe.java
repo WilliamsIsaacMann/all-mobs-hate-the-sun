@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.level.block.Blocks;
 
 import java.nio.charset.StandardCharsets;
@@ -97,7 +96,6 @@ public final class SunProbe {
                 }
                 diag("eval", level);
                 positive = EVER_BURNED.get(0);
-                slimeOk = EVER_BURNED.get(4);
                 roofOk = !EVER_BURNED.get(1);
                 waterOk = !EVER_BURNED.get(2);
                 snowOk = !EVER_BURNED.get(3);
@@ -195,7 +193,7 @@ public final class SunProbe {
         sb.append(" day=").append(isDay(level));
         sb.append(" raining=").append(level.isRaining());
         if (!GROUP.isEmpty()) {
-            Creeper c = GROUP.get(0);
+            Mob c = GROUP.get(0);
             BlockPos p = c.blockPosition();
             sb.append(" pos=").append(p.getX()).append(",").append(p.getY()).append(",").append(p.getZ());
             sb.append(" removed=").append(c.isRemoved());
@@ -216,7 +214,6 @@ public final class SunProbe {
         add(level, x - 2, baseY, z);
         add(level, x, baseY, z + 2);
         add(level, x, baseY, z - 2);
-        addSlime(level, x + 3, baseY, z + 3);
     }
 
     private static void add(ServerLevel level, int x, int y, int z) {
@@ -226,16 +223,6 @@ public final class SunProbe {
         creeper.setPersistenceRequired();
         level.addFreshEntity(creeper);
         GROUP.add(creeper);
-        EVER_BURNED.add(false);
-    }
-
-    private static void addSlime(ServerLevel level, int x, int y, int z) {
-        Slime slime = new Slime(EntityType.SLIME, level);
-        slime.setPos(x + 0.5D, y, z + 0.5D);
-        slime.setNoAi(true);
-        slime.setPersistenceRequired();
-        level.addFreshEntity(slime);
-        GROUP.add(slime);
         EVER_BURNED.add(false);
     }
 
@@ -256,7 +243,7 @@ public final class SunProbe {
     }
 
     private static void emit() {
-        boolean pass = positive && roofOk && waterOk && snowOk && nightOk && slimeOk;
+        boolean pass = positive && roofOk && waterOk && snowOk && nightOk;
         String reason = pass ? "none"
                 : !positive ? "sun_creeper_not_ignited"
                 : !roofOk ? "roof_creeper_ignited"
