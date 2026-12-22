@@ -22,24 +22,31 @@ public final class SunBurner {
             return;
         }
         for (ServerLevel level : server.getAllLevels()) {
-            if (!level.isDay()) {
-                continue;
-            }
+            boolean sunUp = level.isDay();
             for (Entity entity : level.getAllEntities()) {
                 if (!(entity instanceof Mob monster) || !(entity instanceof Enemy)) {
                     continue;
                 }
-                consider(monster);
+                consider(monster, sunUp);
             }
         }
     }
 
-    private static void consider(Mob monster) {
+    private static void consider(Mob monster, boolean sunUp) {
         boolean wet = monster.isInWaterOrRain();
         boolean snow = monster.isInPowderSnow || monster.wasInPowderSnow;
         boolean seesSky = monster.level().canSeeSky(monster.blockPosition());
-        if (SunRules.shouldIgnite(true, wet, snow, monster.isOnFire(), seesSky)) {
+        if (SunRules.shouldIgnite(sunUp, wet, snow, monster.isOnFire(), seesSky)) {
             monster.setRemainingFireTicks(SunRules.IGNITE_TICKS);
+        }
+        applyBurnMultiplier(monster);
+    }
+
+    /** A hostile mob that is on fire loses {@link SunBurnMultiplier#get()} times the vanilla fire damage. */
+    private static void applyBurnMultiplier(Mob monster) {
+        double extra = SunBurnMultiplier.get() - 1.0D;
+        if (monster.isOnFire() && extra > 0.0D && monster.tickCount % 20 == 0) {
+            monster.hurt(monster.damageSources().onFire(), (float) extra);
         }
     }
 }

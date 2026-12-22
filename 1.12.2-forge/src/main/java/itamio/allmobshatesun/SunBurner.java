@@ -26,5 +26,14 @@ public final class SunBurner {
             LOG.debug("Sun ignition: {} at {} (day={} wet={} sky={})",
                     mob.getClass().getSimpleName(), pos, sunUp, wet, seesSky);
         }
+        applyBurnMultiplier(mob);
+    }
+
+    /** A hostile mob that is on fire loses {@link SunBurnMultiplier#get()} times the vanilla fire damage. */
+    private static void applyBurnMultiplier(EntityLivingBase mob) {
+        double extra = SunBurnMultiplier.get() - 1.0D;
+        if (mob.isBurning() && extra > 0.0D && mob.ticksExisted % 20 == 0) {
+            mob.attackEntityFrom(net.minecraft.util.DamageSource.IN_FIRE, (float) extra);
+        }
     }
 }
